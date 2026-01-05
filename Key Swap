@@ -1,0 +1,92 @@
+; =============================================================================
+; CHAOS MODE - Every key becomes random (EXCEPT ESC)
+; Control: Press F12 to toggle ON / OFF
+; ESC always works normally - even during chaos!
+; =============================================================================
+
+#SingleInstance force
+#NoEnv
+SetWorkingDir %A_ScriptDir%
+#MaxHotkeysPerInterval 400
+
+chaosActive := 0
+
+; ==================== TOGGLE WITH F12 ====================
+F12::
+    chaosActive := !chaosActive
+    
+    if (chaosActive)
+    {
+        ToolTip, CHAOS MODE ON`nPress F12 again to stop`n(ESC always works), 20, 20
+        SetTimer, RemoveTooltip, -2500
+        EnableChaos()
+    }
+    else
+    {
+        ToolTip, Chaos mode OFF, 20, 20
+        SetTimer, RemoveTooltip, -1200
+        DisableChaos()
+    }
+return
+
+RemoveTooltip:
+    ToolTip
+return
+
+; ==================== CHAOS LOGIC ====================
+EnableChaos() {
+    global chaosActive
+    
+    ; a-z
+    Loop, 26
+    {
+        key := Chr(96 + A_Index)
+        Hotkey, ~%key%, ChaosRedirect, On
+    }
+    
+    ; 0-9
+    Loop, 10
+    {
+        key := Chr(47 + A_Index)
+        Hotkey, ~%key%, ChaosRedirect, On
+    }
+    
+    extra := [".",",",";","!","?","'","""","[","]","{","}","(",")","-","=","+","`","\","/","<",">","|","@","#","$","%","^","&","*","_","Space","Enter","Backspace"]
+    for index, key in extra
+        Hotkey, ~%key%, ChaosRedirect, On
+    
+    ; IMPORTANT: We do NOT touch Esc → it always works normally
+    ; Hotkey, ~Esc, ChaosRedirect, Off   ← never enabled
+}
+
+DisableChaos() {
+    Loop, 26
+        Hotkey, ~%A_Index%, ChaosRedirect, Off
+    Loop, 10
+        Hotkey, ~%A_Index%, ChaosRedirect, Off
+    
+    extra := [".",",",";","!","?","'","""","[","]","{","}","(",")","-","=","+","`","\","/","<",">","|","@","#","$","%","^","&","*","_","Space","Enter","Backspace"]
+    for index, key in extra
+        Hotkey, ~%key%, ChaosRedirect, Off
+}
+
+ChaosRedirect:
+    if (!chaosActive)
+        return
+    
+    possible := ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"
+                ,"0","1","2","3","4","5","6","7","8","9"
+                ,".",",",";","!","?","'","""","[","]","{","}","(",")","-","=","+","`","\","/","<",">","|","@","#","$","%","^","&","*","_"
+                ," ","{Enter}","{Backspace}"]
+    
+    Random, idx, 1, possible.Length()
+    SendEvent {%possible[idx]%}
+return
+
+; Optional safety: force disable with Ctrl+F12 if something goes really wrong
+^F12::
+    chaosActive := 0
+    DisableChaos()
+    ToolTip, Chaos FORCED OFF (Ctrl+F12), 20, 20
+    SetTimer, RemoveTooltip, -1500
+return
